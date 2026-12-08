@@ -86,7 +86,7 @@ PRODUCT_PACKAGES += \
 
 # Fingerprint
 PRODUCT_PACKAGES += \
-    android.hardware.biometrics.fingerprint-service.samsung
+    android.hardware.biometrics.fingerprint-service.a3y17lte
 
 # Radio (broadcastradio)
 PRODUCT_PACKAGES += \

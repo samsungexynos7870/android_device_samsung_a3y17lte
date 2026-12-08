@@ -17,3 +17,6 @@
 
 # Local touch AIDL
 /(vendor|system/vendor)/bin/hw/vendor\.lineage\.touch-service\.a3y17lte u:object_r:hal_lineage_touch_default_exec:s0
+
+# Vendored AIDL fingerprint HAL
+/(vendor|system/vendor)/bin/hw/android\.hardware\.biometrics\.fingerprint-service\.a3y17lte u:object_r:hal_fingerprint_default_exec:s0
