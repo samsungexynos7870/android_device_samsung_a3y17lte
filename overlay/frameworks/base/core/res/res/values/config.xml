@@ -656,9 +656,9 @@
 
     <!-- WIFI_HIDL_FEATURE_DISABLE_AP_MAC_RANDOMIZATION is deprecated in R so we move to overlay -->
     <bool name="config_wifi_ap_randomization_supported">false</bool>
-
-    <!-- List of biometric sensors on the device, in decreasing strength. -->
-    <string-array name="config_biometric_sensors" translatable="false">
-        <item>0:2:15</item> <!-- ID0:Fingerprint:Strong -->
-    </string-array>
+    
+    <!-- List of biometric sensors on the device, in decreasing strength.
+         The fingerprint HAL is AIDL (android.hardware.biometrics.fingerprint.IFingerprint),
+         so instances are discovered from the VINTF manifest; do not declare HIDL sensors here. -->
+    <string-array name="config_biometric_sensors" translatable="false" />
 </resources>
