@@ -9,6 +9,9 @@
 cc_binary {
     name: "android.hardware.biometrics.fingerprint-service.a3y17lte",
     relative_install_path: "hw",
+    // The et5xx driver is built with CONFIG_SENSORS_FINGERPRINT_32BITS_PLATFORM_ONLY,
+    // so the bauth ioctls must use the 32-bit structures.
+    compile_multilib: "32",
     init_rc: ["android.hardware.biometrics.fingerprint-service.a3y17lte.rc"],
     vintf_fragments: ["android.hardware.biometrics.fingerprint-service.a3y17lte.xml"],
     srcs: [
