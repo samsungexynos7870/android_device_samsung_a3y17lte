@@ -46,6 +46,8 @@
             "Name": "CPUBigClusterMinFreq",
             "Path": "/sys/devices/system/cpu/cpu0/cpufreq/scaling_min_freq",
             "Values": [
+                "1586000",
+                "1482000",
                 "757000",
                 "676000",
                 "546000",
@@ -139,7 +141,7 @@
             "PowerHint": "INTERACTION",
             "Node": "CPUBigClusterMinFreq",
             "Duration": 0,
-            "Value": "757000"
+            "Value": "1482000"
         },
         {
             "PowerHint": "INTERACTION",
@@ -156,20 +158,20 @@
         {
             "PowerHint": "LAUNCH",
             "Node": "CPUBigClusterBoost",
-            "Duration": 5000,
+            "Duration": 1500,
             "Value": "1"
         },
         {
             "PowerHint": "LAUNCH",
             "Node": "CPUBigClusterMaxFreq",
-            "Duration": 5000,
-            "Value": "1352000"
+            "Duration": 1500,
+            "Value": "1586000"
         },
         {
             "PowerHint": "LAUNCH",
             "Node": "CPUBigClusterMinFreq",
-            "Duration": 5000,
-            "Value": "757000"
+            "Duration": 1500,
+            "Value": "1586000"
         },
         {
             "PowerHint": "LAUNCH",
