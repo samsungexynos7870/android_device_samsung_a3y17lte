@@ -6,6 +6,7 @@
 
 #include "Session.h"
 #include "CancellationSignal.h"
+#include "LegacyHAL.h"
 #include "Legacy2Aidl.h"
 #include "VendorConstants.h"
 
@@ -13,7 +14,6 @@
 
 #include <android-base/logging.h>
 
-#include <dirent.h>
 #include <endian.h>
 #include <thread>
 
@@ -34,20 +34,20 @@ void onClientDeath(void* cookie) {
     }
 }
 
-Session::Session(LegacyHAL hal, int userId, std::shared_ptr<ISessionCallback> cb,
+Session::Session(int userId, std::shared_ptr<ISessionCallback> cb,
                  LockoutTracker lockoutTracker)
-    : mHal(hal), mLockoutTracker(lockoutTracker), mUserId(userId), mCb(cb) {
+    : mLockoutTracker(lockoutTracker), mUserId(userId), mCb(cb) {
     mDeathRecipient = AIBinder_DeathRecipient_new(onClientDeath);
 
     char filename[64];
     snprintf(filename, sizeof(filename), FINGERPRINT_DATA_DIR, userId);
-    mHal.ss_fingerprint_set_active_group(userId, filename);
+    ss_fingerprint_set_active_group(userId, filename);
 }
 
 ndk::ScopedAStatus Session::generateChallenge() {
     LOG(INFO) << "generateChallenge";
 
-    uint64_t challenge = mHal.ss_fingerprint_pre_enroll();
+    uint64_t challenge = ss_fingerprint_pre_enroll();
     mCb->onChallengeGenerated(challenge);
 
     return ndk::ScopedAStatus::ok();
@@ -56,7 +56,7 @@ ndk::ScopedAStatus Session::generateChallenge() {
 ndk::ScopedAStatus Session::revokeChallenge(int64_t challenge) {
     LOG(INFO) << "revokeChallenge";
 
-    mHal.ss_fingerprint_post_enroll();
+    ss_fingerprint_post_enroll();
     mCb->onChallengeRevoked(challenge);
 
     return ndk::ScopedAStatus::ok();
@@ -68,13 +68,13 @@ ndk::ScopedAStatus Session::enroll(const HardwareAuthToken& hat,
 
     if (FingerprintHalProperties::force_calibrate().value_or(false)) {
         mCaptureReady = false;
-        mHal.request(SEM_REQUEST_FORCE_CBGE, 1);
+        request(SEM_REQUEST_FORCE_CBGE, 1);
     }
 
     hw_auth_token_t authToken;
     translate(hat, authToken);
 
-    int32_t error = mHal.ss_fingerprint_enroll(&authToken, mUserId, 0 /* timeoutSec */);
+    int32_t error = ss_fingerprint_enroll(&authToken, mUserId, 0 /* timeoutSec */);
     if (error) {
         LOG(ERROR) << "ss_fingerprint_enroll failed: " << error;
         mCb->onError(Error::UNABLE_TO_PROCESS, error);
@@ -94,7 +94,7 @@ ndk::ScopedAStatus Session::authenticate(int64_t operationId,
                                          std::shared_ptr<ICancellationSignal>* out) {
     LOG(INFO) << "authenticate";
 
-    int32_t error = mHal.ss_fingerprint_authenticate(operationId, mUserId);
+    int32_t error = ss_fingerprint_authenticate(operationId, mUserId);
     if (error) {
         LOG(ERROR) << "ss_fingerprint_authenticate failed: " << error;
         mCb->onError(Error::UNABLE_TO_PROCESS, error);
@@ -117,33 +117,9 @@ ndk::ScopedAStatus Session::detectInteraction(std::shared_ptr<ICancellationSigna
 ndk::ScopedAStatus Session::enumerateEnrollments() {
     LOG(INFO) << "enumerateEnrollments";
 
-    if (mHal.ss_fingerprint_enumerate) {
-        int32_t error = mHal.ss_fingerprint_enumerate();
-        if (error) {
-            LOG(ERROR) << "ss_fingerprint_enumerate failed: " << error;
-        }
-    } else {
-        std::vector<int> enrollments;
-        char filename[64];
-        snprintf(filename, sizeof(filename), FINGERPRINT_DATA_DIR, mUserId);
-
-        DIR* directory = opendir(filename);
-        if (directory) {
-            struct dirent* entry;
-            while ((entry = readdir(directory))) {
-                int uid, fid;
-                if (sscanf(entry->d_name, "User_%d_%dtmpl.dat", &uid, &fid)) {
-                    if (uid == mUserId) {
-                        enrollments.push_back(fid);
-                    }
-                }
-            }
-            closedir(directory);
-        } else {
-            LOG(WARNING) << "Failed to open " << filename;
-        }
-
-        mCb->onEnrollmentsEnumerated(enrollments);
+    int32_t error = ss_fingerprint_enumerate();
+    if (error) {
+        LOG(ERROR) << "ss_fingerprint_enumerate failed: " << error;
     }
 
     return ndk::ScopedAStatus::ok();
@@ -153,7 +129,7 @@ ndk::ScopedAStatus Session::removeEnrollments(const std::vector<int32_t>& enroll
     LOG(INFO) << "removeEnrollments, size: " << enrollmentIds.size();
 
     for (int32_t enrollment : enrollmentIds) {
-        int32_t error = mHal.ss_fingerprint_remove(mUserId, enrollment);
+        int32_t error = ss_fingerprint_remove(mUserId, enrollment);
         if (error) {
             LOG(ERROR) << "ss_fingerprint_remove failed: " << error;
         }
@@ -165,7 +141,7 @@ ndk::ScopedAStatus Session::removeEnrollments(const std::vector<int32_t>& enroll
 ndk::ScopedAStatus Session::getAuthenticatorId() {
     LOG(INFO) << "getAuthenticatorId";
 
-    mCb->onAuthenticatorIdRetrieved(mHal.ss_fingerprint_get_auth_id());
+    mCb->onAuthenticatorIdRetrieved(ss_fingerprint_get_auth_id());
 
     return ndk::ScopedAStatus::ok();
 }
@@ -173,7 +149,7 @@ ndk::ScopedAStatus Session::getAuthenticatorId() {
 ndk::ScopedAStatus Session::invalidateAuthenticatorId() {
     LOG(INFO) << "invalidateAuthenticatorId";
 
-    mCb->onAuthenticatorIdInvalidated(mHal.ss_fingerprint_get_auth_id());
+    mCb->onAuthenticatorIdInvalidated(ss_fingerprint_get_auth_id());
 
     return ndk::ScopedAStatus::ok();
 }
@@ -200,7 +176,7 @@ ndk::ScopedAStatus Session::onPointerDown(int32_t /*pointerId*/, int32_t /*x*/, 
     LOG(INFO) << "onPointerDown";
 
     if (FingerprintHalProperties::request_touch_event().value_or(false)) {
-        mHal.request(SEM_REQUEST_TOUCH_EVENT, 2);
+        request(SEM_REQUEST_TOUCH_EVENT, 2);
     }
     checkSensorLockout();
     mCb->onAcquired(AcquiredInfo::START, 0);
@@ -212,7 +188,7 @@ ndk::ScopedAStatus Session::onPointerUp(int32_t /*pointerId*/) {
     LOG(INFO) << "onPointerUp";
 
     if (FingerprintHalProperties::request_touch_event().value_or(false)) {
-        mHal.request(SEM_REQUEST_TOUCH_EVENT, 1);
+        request(SEM_REQUEST_TOUCH_EVENT, 1);
     }
 
     return ndk::ScopedAStatus::ok();
@@ -273,7 +249,7 @@ ndk::ScopedAStatus Session::setIgnoreDisplayTouches(bool /*shouldIgnore*/) {
 }
 
 ndk::ScopedAStatus Session::cancel() {
-    int32_t ret = mHal.ss_fingerprint_cancel();
+    int32_t ret = ss_fingerprint_cancel();
 
     if (ret == 0) {
         mCb->onError(Error::CANCELED, 0 /* vendorCode */);
@@ -418,7 +394,7 @@ void Session::notify(const fingerprint_msg_t* msg) {
             }
             if (FingerprintHalProperties::cancel_on_enroll_completion().value_or(false)) {
                 if (msg->data.enroll.samples_remaining == 0) {
-                    mHal.ss_fingerprint_cancel();
+                    ss_fingerprint_cancel();
                 }
             }
             LOG(DEBUG) << "onEnrollResult(fid=" << msg->data.enroll.finger.fid

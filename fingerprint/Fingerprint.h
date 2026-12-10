@@ -8,7 +8,6 @@
 
 #include <aidl/android/hardware/biometrics/fingerprint/BnFingerprint.h>
 
-#include "LegacyHAL.h"
 #include "LockoutTracker.h"
 #include "Session.h"
 
@@ -35,7 +34,6 @@ class Fingerprint : public BnFingerprint {
             const fingerprint_msg_t* msg); /* Static callback for legacy HAL implementation */
     void handleEvent(int eventCode);
 
-    LegacyHAL mHal;
     LockoutTracker mLockoutTracker;
     FingerprintSensorType mSensorType;
     int mMaxEnrollmentsPerUser;

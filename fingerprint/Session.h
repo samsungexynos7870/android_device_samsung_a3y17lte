@@ -11,7 +11,6 @@
 
 #include <hardware/fingerprint.h>
 
-#include "LegacyHAL.h"
 #include "LockoutTracker.h"
 
 #define FINGERPRINT_DATA_DIR "/data/vendor/biometrics/fp/User_%d/"
@@ -32,8 +31,7 @@ void onClientDeath(void* cookie);
 
 class Session : public BnSession {
   public:
-    Session(LegacyHAL hal, int userId, std::shared_ptr<ISessionCallback> cb,
-            LockoutTracker lockoutTracker);
+    Session(int userId, std::shared_ptr<ISessionCallback> cb, LockoutTracker lockoutTracker);
     ndk::ScopedAStatus generateChallenge() override;
     ndk::ScopedAStatus revokeChallenge(int64_t challenge) override;
     ndk::ScopedAStatus enroll(const HardwareAuthToken& hat,
@@ -71,7 +69,6 @@ class Session : public BnSession {
     void onCaptureReady();
 
   private:
-    LegacyHAL mHal;
     LockoutTracker mLockoutTracker;
     bool mClosed = false;
     bool mCaptureReady = false;

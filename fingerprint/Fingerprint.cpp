@@ -5,6 +5,7 @@
  */
 
 #include "Fingerprint.h"
+#include "LegacyHAL.h"
 #include "VendorConstants.h"
 
 #include <fingerprint.sysprop.h>
@@ -43,7 +44,7 @@ static Fingerprint* sInstance;
 
 Fingerprint::Fingerprint() {
     sInstance = this;  // keep track of the most recent instance
-    if (!mHal.openHal(Fingerprint::notify)) {
+    if (!openHal(Fingerprint::notify)) {
         LOG(ERROR) << "Can't open HAL module";
     }
 
@@ -67,7 +68,7 @@ Fingerprint::Fingerprint() {
             FingerprintHalProperties::supports_gestures().value_or(SUPPORTS_NAVIGATION_GESTURES);
 
     if (mSupportsGestures) {
-        mHal.request(FINGERPRINT_REQUEST_NAVIGATION_MODE_START, 1);
+        request(FINGERPRINT_REQUEST_NAVIGATION_MODE_START, 1);
 
         uinputFd = open("/dev/uinput", O_WRONLY | O_NONBLOCK);
         if (uinputFd < 0) {
@@ -150,7 +151,7 @@ ndk::ScopedAStatus Fingerprint::createSession(int32_t /*sensorId*/, int32_t user
                                               std::shared_ptr<ISession>* out) {
     CHECK(mSession == nullptr || mSession->isClosed()) << "Open session already exists!";
 
-    mSession = SharedRefBase::make<Session>(mHal, userId, cb, mLockoutTracker);
+    mSession = SharedRefBase::make<Session>(userId, cb, mLockoutTracker);
     *out = mSession;
 
     mSession->linkToDeath(cb->asBinder().get());

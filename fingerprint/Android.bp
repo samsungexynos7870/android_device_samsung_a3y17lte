@@ -21,6 +21,7 @@ cc_binary {
     ],
     shared_libs: [
         "libbase",
+        "libbauthserver",
         "libbinder_ndk",
         "libhardware",
         "android.hardware.biometrics.fingerprint-V4-ndk",
