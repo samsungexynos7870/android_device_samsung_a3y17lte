@@ -62,11 +62,6 @@
             <instance>default</instance>
         </interface>
     </hal>
-    <hal format="aidl">
-        <name>android.hardware.gatekeeper</name>
-        <version>1</version>
-        <fqname>IGatekeeper/default</fqname>
-    </hal>
     <!-- Samsung Widevine key provisioning, started by
          vendor/etc/init/vendor.samsung.hardware.security.widevine.keyprovisioning@1.0-service.rc.
          hwservicemanager only accepts the registration of instances that are
