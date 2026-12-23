@@ -108,6 +108,8 @@ TW_MAX_BRIGHTNESS := 255
 TW_DEFAULT_BRIGHTNESS := 162
 TW_THEME := portrait_hdpi
 TW_SCREEN_BLANK_ON_BOOT := true
+# Keep hardware keys waking the display after screen timeout (TWRP 3.5 behavior).
+TW_NO_SCREEN_BLANK := true
 TWRP_INCLUDE_LOGCAT := true
 TARGET_USES_LOGD := true
 TW_USE_TOOLBOX := true
